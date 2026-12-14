@@ -41,6 +41,60 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 $('q').addEventListener('input',render);$('cat').addEventListener('change',render);$('scope').addEventListener('click',e=>{let b=e.target.closest('button[data-v]');if(!b)return;scope=b.dataset.v;$('scope').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));render()});
 function pick(){return DATA[Math.floor(Math.random()*DATA.length)]}function show(s,target){$(target).classList.remove('hidden');if(target==='drawresult'){$('drawname').textContent=s.name;$('drawartist').textContent=`♫ ${s.artist} · ${s.lang}歌`}else $(target).textContent=`抽到：《${s.name}》 — ${s.artist}（${s.lang}歌）`}
 $('blind').onclick=()=>show(pick(),'drawresult');$('again').onclick=()=>show(pick(),'drawresult');['moods','weather'].forEach(id=>$(id).addEventListener('click',e=>{let b=e.target.closest('button[data-v]');if(!b)return;if(id==='moods')mood=b.dataset.v;else weather=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b))}));$('mooddraw').onclick=()=>show(pick(),'moodresult');$('reset').onclick=()=>{mood='';weather='';['moods','weather'].forEach(id=>$(id).querySelectorAll('button').forEach(x=>x.classList.remove('active')));$('moodresult').classList.add('hidden')};
-$('wish').addEventListener('input',()=>$('chars').textContent=[...$('wish').value].length+'/30 字');$('send').onclick=()=>{let t=$('wish').value.trim(),n=$('nick').value.trim();if(!t){$('wishmsg').textContent='请先写下愿望。';return}if(/https?:\/\/|www\.|\b\d{11}\b/i.test(t)||/傻逼|去死|操你|色情/.test(t)){$('wishmsg').textContent='内容暂时无法发布，请修改后再试。';return}let b=document.createElement('span');b.className='bubble';b.textContent=(n?n+'：':'匿名：')+t;$('bubbles').appendChild(b);$('wish').value='';$('chars').textContent='0/30 字';$('wishmsg').textContent='已加入本次页面预览；正式发布需接入审核服务。'};
+
+$('wish').addEventListener('input',()=>$('chars').textContent=[...$('wish').value].length+'/30 字');
+
+$('send').onclick=async()=>{
+  let t=$('wish').value.trim();
+  let n=$('nick').value.trim();
+
+  if(!t){
+    $('wishmsg').textContent='请先写下愿望。';
+    return;
+  }
+
+  const btn=$('send');
+  btn.disabled=true;
+  btn.textContent='发送中...';
+
+  try{
+    const res=await fetch(
+      'https://gswmjnzpwjzgpbztzbcx.supabase.co/functions/v1/submit-wish',
+      {
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+          'apikey':'sb_publishable_yDR1QURTvN5bb1uH25Y2Lw_ECZE0V04'
+        },
+        body:JSON.stringify({
+          nickname:n,
+          content:t
+        })
+      }
+    );
+
+    const data=await res.json();
+
+    if(!res.ok || !data.success){
+      throw new Error(data.error || '提交失败，请稍后再试');
+    }
+
+    const b=document.createElement('span');
+    b.className='bubble';
+    b.textContent=(n?n+'：':'匿名：')+t;
+    $('bubbles').appendChild(b);
+
+    $('wish').value='';
+    $('chars').textContent='0/30 字';
+    $('wishmsg').textContent='愿望已成功发布！';
+
+  }catch(e){
+    $('wishmsg').textContent=e.message;
+  }finally{
+    btn.disabled=false;
+    btn.textContent='发送';
+  }
+};
+
 render();
 </script></body></html>
