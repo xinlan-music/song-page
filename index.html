@@ -97,4 +97,35 @@ $('send').onclick=async()=>{
 };
 
 render();
+
+async function loadApprovedWishes(){
+  try{
+    const res=await fetch(
+      'https://gswmjnzpwjzgpbztzbcx.supabase.co/rest/v1/wishes?select=nickname,content&status=eq.approved&order=created_at.desc&limit=30',
+      {
+        headers:{
+          'apikey':'sb_publishable_yDR1QURTvN5bb1uH25Y2Lw_ECZE0V04'
+        }
+      }
+    );
+
+    if(!res.ok) throw new Error('读取留言失败');
+
+    const data=await res.json();
+
+    $('bubbles').innerHTML='';
+
+    data.reverse().forEach(item=>{
+      const b=document.createElement('span');
+      b.className='bubble';
+      b.textContent=(item.nickname || '匿名')+'：'+item.content;
+      $('bubbles').appendChild(b);
+    });
+
+  }catch(e){
+    console.error('读取云端愿望失败：',e);
+  }
+}
+
+loadApprovedWishes();
 </script></body></html>
