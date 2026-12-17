@@ -126,7 +126,7 @@ $('send').onclick=async()=>{
         method:'POST',
         headers:{
           'Content-Type':'application/json',
-          'apikey':'sb_publishable_yDR1QURTvN5bb1uH25Y2Lw_ECZE0V04'
+          'apikey':'sb_publishable_Qw0ICayYeQFni9wxNPv9Jg_IWTtLW6o'
         },
         body:JSON.stringify({
           nickname:n,
@@ -166,7 +166,7 @@ async function loadApprovedWishes(){
       'https://gswmjnzpwjzgpbztzbcx.supabase.co/rest/v1/wishes?select=nickname,content&status=eq.approved&order=created_at.desc&limit=30',
       {
         headers:{
-          'apikey':'sb_publishable_yDR1QURTvN5bb1uH25Y2Lw_ECZE0V04'
+          'apikey':'sb_publishable_Qw0ICayYeQFni9wxNPv9Jg_IWTtLW6o'
         }
       }
     );
