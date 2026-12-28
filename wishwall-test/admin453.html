@@ -1,0 +1,79 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://wdbymkemtbjljoysjazr.supabase.co; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self' about: blob:; img-src data: blob: https://xinlan-music.github.io; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>心蓝 · 云端管理测试</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#133352;background:#eff5fb;font:16px/1.6 system-ui,sans-serif}header{background:#102e51;color:white;border-bottom:3px solid #68bce1}header div,main{max-width:760px;margin:auto;padding:20px}header div{display:flex;justify-content:space-between;align-items:center}header b{letter-spacing:2px}small,p{color:#46647e;font-size:14px}header small{color:#bddefa}article{background:white;padding:clamp(16px,4vw,32px);border:1px solid #d9e6f2;border-radius:20px;margin:12px auto}h1{font-size:23px;margin:0}h2{font-size:18px;margin:0}button,input{font:inherit;border-radius:10px;padding:11px 14px}button{cursor:pointer;background:#1a5ebe;color:white;border:0;font-weight:600}button:disabled{opacity:.5}input{border:1px solid #b7cde1;width:100%;margin:5px 0 14px;min-width:0}label{display:block;font-size:14px}form button{width:100%}.bar,.cards{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.cards div{background:#edf6ff;flex:1;padding:14px 8px;border-radius:12px;text-align:center;font-size:14px}.cards b{display:block;font-size:24px}.light{background:#eaf3ff;color:#164d92}#notice{color:#8e411a}#signin{max-width:460px}li{padding:9px 0;border-top:1px solid #edf2fa;display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}li span{text-align:right;color:#50708c}ul{padding:0}#page{font-size:14px}footer{text-align:center;color:#55708c;font-size:13px}button:focus-visible,input:focus{outline:2px solid #418bea}
+#manager{position:fixed;inset:0;width:100%;height:100dvh;border:none}#notice{overflow-wrap:anywhere}[hidden]{display:none!important}</style>
+<div id="front"><header><div><b>心蓝 XINLAN</b><small>45.3　·　测试专用</small></div></header>
+<main><div id="notice" role="status"></div>
+<article id="signin"><h1>管理员登录</h1><p>仅连接 xinlan-wishwall-test</p>
+<form id="login"><label id="keybox">测试项目公开密钥<input id="key" required autocomplete="off" placeholder="sb_publishable_ 开头"></label>
+<label>管理员邮箱<input id="email" required type="email" autocomplete="username"></label>
+<label>密码<input id="password" required type="password" autocomplete="current-password"></label>
+<button id="enter">进入测试后台</button></form>
+<p>更改仅写入测试项目。关闭页面后需要重新登录。</p></article>
+</main></div><script>const $=id=>document.getElementById(id),base='https://wdbymkemtbjljoysjazr.supabase.co',expected='c0671ea4feaeafe203953ece50d361013745c177e6a23460f481212f7d4f20a2',fixed='sb_publishable_Qw0ICayYeQFni9wxNPv9Jg_IWTtLW6o'
+let token='',renew='',until=0,lock,active=false,key=''
+const show=s=>$('notice').textContent=s
+const err=(m,status=400)=>Object.assign(Error(m),{status})
+function download(content,name){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/html;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+window.download453JSON=download;window.pack453=async obj=>{
+ const a=new Uint8Array(await new Response(new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())
+ let s='';for(let i=0;i<a.length;i+=16384)s+=String.fromCharCode(...a.subarray(i,i+16384))
+ return btoa(s)
+}
+window.unpack453=async text=>JSON.parse(await new Response(new Blob([Uint8Array.from(atob(text),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text())
+async function request(path,opts={}){
+ const headers={apikey:key,'Content-Type':'application/json'}
+ if(token&&!path.startsWith('/auth/v1/token'))headers.Authorization='Bearer '+token
+ if(opts.method==='PATCH'||path.startsWith('/rest/v1/xl453?')&&opts.method==='POST')headers.Prefer='return=representation'
+ let r
+ try{r=await fetch(base+path,{...opts,headers,cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(35000)})}catch{throw err('连接中断，请检查网络，刷新确认保存状态。',503)}
+ if(!r.ok)throw err(({401:'登录过期或密钥不正确，请重新登录。',403:'访问被拒绝，请核对测试管理员权限。',404:'未找到测试表或接口，请核对安装结果。',409:'其他设备已保存，未覆盖。请刷新后核对。',429:'请求过于频繁，请稍后重试。'})[r.status]||(path.startsWith('/auth/')?'请核对测试账户和密码。':'测试服务返回 '+r.status+'，请核对配置。'),r.status)
+ return r.status===204?null:r.json()
+}
+async function sign(kind,data){
+ const a=await request('/auth/v1/token?grant_type='+kind,{method:'POST',body:JSON.stringify(data)})
+ if(!a.access_token||!a.user?.id)throw err('登录未确认')
+ token=a.access_token;renew=a.refresh_token;until=Date.now()+a.expires_in*1000
+ return a.user.id
+}
+window.api453=async(path,opts)=>{
+ if(Date.now()>until-65000)await(lock??=sign('refresh_token',{refresh_token:renew}).finally(()=>lock=null))
+ return request(path,opts)
+}
+window.check453=async()=>{if(await window.api453('/rest/v1/rpc/is_admin',{method:'POST',body:'{}'})!==true)throw err('管理员权限未通过',403)}
+window.leave453=async()=>{
+ $('manager')?.remove();active=false
+ try{await request('/auth/v1/logout?scope=local',{method:'POST',body:'{}'})}finally{token=renew='';location.reload()}
+}
+if(fixed){$('keybox').hidden=true;$('key').required=false}
+else try{$('key').value=localStorage.getItem('xl452_test_public')||''}catch{}
+$('login').onsubmit=async e=>{
+ e.preventDefault()
+ if($('enter').disabled)return
+ key=fixed||$('key').value.trim()
+ if(!/^sb_publishable_[\w-]+$/.test(key))return show('请只使用测试项目的 Publishable Key')
+ $('enter').disabled=true;show('正在验证测试管理员…')
+ try{
+ const task=sign('password',{email:$('email').value.trim(),password:$('password').value});$('password').value=''
+ const id=await task,admins=await request('/rest/v1/admin_users?select=role,is_active&user_id=eq.'+encodeURIComponent(id))
+ if(admins.length!==1||admins[0].role!=='admin'||admins[0].is_active!==true)throw err('没有启用的管理员权限。')
+ await window.check453()
+ show('正在读取私人后台…')
+ let path='/rest/v1/xl453?select=payload&id=eq.0',rows=await request(path)
+ 
+ if(!rows.length)throw err('尚未初始化，请使用本机安装页。')
+ const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(rows[0].payload))
+ if([...new Uint8Array(h)].map(i=>i.toString(16).padStart(2,'0')).join('')!==expected)throw err('程序版本不一致，已停止加载。')
+ const html=await window.unpack453(rows[0].payload)
+ $('email').value='';$('key').value='';$('front').hidden=true
+ const frame=document.createElement('iframe');frame.id='manager';frame.title='私人后台';window.reopen453=()=>{frame.srcdoc=html};frame.srcdoc=html;document.body.append(frame);active=true
+ }catch(e){show(e.status?e.message:'加载失败，请使用新版浏览器并检查项目配置。');if(token)try{await request('/auth/v1/logout?scope=local',{method:'POST',body:'{}'})}catch{}token=renew=''}
+ finally{$('enter').disabled=false}
+}
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+addEventListener('pagehide',()=>{$('manager')?.remove();token=renew=''})
+</script></html>
