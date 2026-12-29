@@ -5,14 +5,14 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eaf2fa;color:#102e51;font:16px/1.65 system-ui,sans-serif}header{background:#102e51;color:white;border-bottom:3px solid #6bc8df;padding:17px 6%;display:flex;align-items:center;justify-content:space-between}header b{letter-spacing:2px}small{color:#bbd3e8}main{width:min(490px,93%);margin:7vh auto;background:white;border-radius:22px;padding:clamp(20px,5vw,36px);box-shadow:0 14px 48px #183d6010}h1{margin:0;font-size:26px}p,details{color:#4a657f;font-size:15px}button,input,textarea,a{border-radius:12px;padding:13px;font:inherit;width:100%;display:block;margin:10px 0}input,textarea{border:1px solid #b2c5d7}button,a{cursor:pointer;border:none;text-align:center;background:#155da5;color:white;font-weight:600;text-decoration:none}button:disabled{opacity:.55}.light{color:#155089;background:#ecf5ff}summary{cursor:pointer}#notice{color:#935020;overflow-wrap:anywhere;white-space:pre-line}#manager{position:fixed;inset:0;width:100%;height:100dvh;border:none}body:has(#manager){overflow:hidden}code{overflow-wrap:anywhere}textarea{font-size:13px;height:74px}[hidden]{display:none!important}
 .check{display:flex;gap:8px;align-items:center}.check input{width:19px;height:19px;accent-color:#155da5}#tip{font-size:13px;margin:0 0 18px}p{margin:6px 0 20px}main{margin:5vh auto}#notice{font-size:14px}</style>
-<div id="front"><header><b>心蓝 XINLAN</b><small>48　·　远程管理</small></header><main>
+<div id="front"><header><b>心蓝 XINLAN</b><small>歌单管理</small></header><main>
 <h1>管理员登录</h1>
 <p>登录心蓝歌单管理中心</p>
 <form hidden id="login" method="post">
 <label>管理员邮箱<input id="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
 <label>密码<input id="pwd" type="password" autocomplete="current-password" required></label>
 <label class="check"><input id="remember" type="checkbox">记住登录状态 30 天</label>
-<p id="tip">仅在私人设备勾选。退出后需要重新登录，其他设备不受影响。</p>
+<p id="tip">仅在私人设备勾选。退出后需要重新登录。</p>
 <button id="daily" type="submit">进入管理后台</button>
 <button id="net" type="button" class="light">检测当前网络</button>
 </form>
@@ -45,7 +45,7 @@ async function request(path,opts={},access=token){
  if(path.startsWith('/rest/v1/xl464?')&&opts.method==='POST')headers.Prefer='return=representation'
  let r
  try{r=await fetch(base+path,{...opts,headers,cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(35000)})}catch{throw err('连接中断，请检查网络，刷新确认保存状态。',503)}
- if(!r.ok)throw err(({401:'登录过期或密钥不正确，请重新登录。',403:'访问被拒绝，请核对正式管理员权限。',404:'未找到正式表或接口，请核对安装结果。',409:'其他设备已保存，未覆盖。请刷新后核对。',429:'请求过于频繁，请稍后重试。'})[r.status]||(path.startsWith('/auth/')?'请核对正式账户和密码。':'正式服务返回 '+r.status+'，请核对配置。'),r.status)
+ if(!r.ok)throw err(({401:'登录过期或密钥不正确，请重新登录。',403:'访问被拒绝，请核对账户权限。',404:'服务暂不可用，请稍后再试。',409:'内容已更新，未覆盖。请刷新后核对。',429:'请求过于频繁，请稍后重试。'})[r.status]||(path.startsWith('/auth/')?'请核对登录邮箱和密码。':'服务返回 '+r.status+'，请核对配置。'),r.status)
  return r.status===204?null:r.json()
 }
 async function sign(kind,data){
@@ -55,10 +55,10 @@ async function sign(kind,data){
  return a.user.id
 }
 function adapt(html){
- function swap(s,a,b){if(!s.includes(a))throw err('后台版本不匹配，未加载');return s.replace(a,()=>b)}
+ function swap(s,a,b){if(!s.includes(a))throw err('后台程序不匹配，未加载');return s.replace(a,()=>b)}
  let i=html.lastIndexOf('doc.write(')+10,j=html.indexOf(');doc.close()',i)
  let inner=JSON.parse(html.slice(i,j)),outer=html.slice(0,i)
- outer=swap(outer,'46.6 · 管理员',rehearsal?'演练 · 本机':'48 · 正式')
+ outer=swap(outer,'46.6 · 管理员',rehearsal?'演练 · 本机':'')
  inner=inner.replaceAll('保存并上线','保存为上架草稿').replaceAll('恢复上线','恢复上架草稿').replaceAll('已上线','已上架').replaceAll('发布、回滚和恢复前也会自动备份。','恢复前自动备份。正式发布与回滚保持关闭。').replaceAll('共享歌单已更新',rehearsal?'本机副本已更新':'草稿已更新').replaceAll('Xinlan465-',rehearsal?'Rehearsal468-':'Xinlan468-').replace('完整备份、查看差异和恢复草稿','备份草稿与许愿、比较和恢复')
  outer=swap(outer,"const table='/rest/v1/xl464?'", "const table='/rest/v1/xl464?'")
  outer=swap(outer,"let x=structuredClone(initial);x.wall=[]","throw Error('未找到云端版本，已阻止重新初始化');let x=structuredClone(initial);x.wall=[]")
@@ -91,6 +91,70 @@ function adapt(html){
  inner=swap(inner,"function confirm40(id){","async function confirm40(id){if(writing||reading)return say('请等保存完成后再发布');if(history40&&rev!==history40.rev&&!syncFailed&&!dirty40()){await center40();return say('版本已更新，请核对后再次点击发布')}")
  inner=swap(inner,"function nextSongId(){let i=songs.length+1;while([...songs,...bin36].some(x=>x.id==='XL'+String(i).padStart(4,'0')))i++;return 'XL'+String(i).padStart(4,'0')}","function nextSongId(){let i=1+Math.max(0,...[...songs,...bin36].map(x=>Number(x.id?.slice(2))||0));const used=new Set([...songs,...bin36,...learn].flatMap(x=>[x.id,x.uid]));while(used.has('XL'+String(i).padStart(4,'0')))i++;return 'XL'+String(i).padStart(4,'0')}")
  inner=inner.replaceAll('内部基线','公开版本').replace('情绪方向 · 仅后台','情绪方向 · 用于抽歌').replace('确认发布','确认发布')
+ }
+ // Only fixed interface labels in the verified application template.
+ if(!rehearsal){
+  const labels=(code,pairs)=>pairs.reduce((text,[from,to])=>text.replaceAll(from,()=>to),code)
+  outer=labels(outer,[["心蓝 · 45.3 管理中心", "心蓝管理中心"],
+  ["下载测试入口", "下载入口"],
+  ["xinlan-wishwall · 管理员已验证。退出仅影响当前登录。发布与审核会更新正式内容。", "蓝雨 · 管理员。退出后需要重新登录。发布歌单或审核愿望后，观众可看到更新。"],
+  ["找不到版本", "找不到这条记录"],
+  ["未找到云端版本，已阻止重新初始化", "未找到歌单记录，已停止加载"],
+  ["版本异常", "草稿记录异常"],
+  ["另一端已有更新", "数据已更新"]])
+  inner=labels(inner,[["歌单管理中心 V4.2", "歌单管理中心"],
+  ["管理员 · 共享草稿", "蓝雨 · 管理员"],
+  ["正式后台", "管理后台"],
+  ["独立体验版", "保存与发布"],
+  ["保存后请等待「已同步」。当前账号的设备共享草稿数据，近十首和撤销记录留在当前浏览器。所有上线操作只影响草稿。", "歌单和网站资料保存后，请到「发布与回滚」确认发布。许愿审核直接生效。最近抽取的歌曲和撤销记录只保存在当前浏览器。"],
+  ["方案 C · 与盲盒共享近 10 首", "抽歌和盲盒都会避开最近抽到的 10 首歌"],
+  ["方案 C · 抽歌预览", "抽歌预览"],
+  ["方案 C 抽一首", "抽一首"],
+  ["点击方案 C 试抽", "点「抽一首」试试"],
+  ["共享去重", "最近抽取"],
+  ["定稿样张", "明信片示例"],
+  ["样张换句", "示例换句"],
+  ["共享资料 · 草稿区", "网站资料草稿"],
+  ["共享回收站无法恢复", "永久删除后无法恢复"],
+  ["所有登录设备共用，请谨慎操作。", "永久删除后无法恢复。"],
+  ["共享回收站", "回收站"],
+  ["共享数据", "数据"],
+  ["共享歌单", "歌单"],
+  ["共享演练 · 计入测试备份", "愿望预览"],
+  ["待审核 · 演练", "待审核"],
+  [" 条 · 仅测试", " 条"],
+  ["正式公开愿望", "公开愿望"],
+  ["正式许愿墙", "许愿墙"],
+  ["另一端已审核", "这条愿望已处理"],
+  ["其他设备已更新", "数据已更新"],
+  ["另一端已更新", "资料已更新"],
+  ["测试版仅接受无愿望的歌单备份", "请选择不含许愿记录的歌单备份"],
+  ["试用示例数据", "预览示例数据"],
+  ["每次保存产生独立版本。恢复前自动备份。正式发布与回滚保持关闭。下方显示最近 100 条。", "每次备份单独保存。恢复草稿前会自动备份。下方显示最近 100 条记录。"],
+  ["当前公开版本内容", "当前已发布内容"],
+  ["网站程序及正式数据库", "网站程序及完整数据库"],
+  ["'共享草稿 v'+r.rev+' · 公开版本第 '+r.release+' 版'", "'当前备份范围'"],
+  ["reason441(x.kind)+' · v'+x.rev+'\u003c/b>", "reason441(x.kind)+'备份\u003c/b>"],
+  ["stamp441(x.at)+' · 公开版本第 '+x.release+' 版\u003c/small>", "stamp441(x.at)+'\u003c/small>"],
+  ["'共享草稿 · v'+rev", "'草稿已同步'"],
+  ["'共享草稿已保存 · v'+rev+' · 未发布'", "'草稿已保存 · 未发布'"],
+  ["公开版本 '+entries[0].id+' · 草稿 v'+history40.rev+'", "发布前核对"],
+  ["第 1 版为原始 236 首。回滚只改变观众版本，保留草稿和愿望。48 版观众页会自动更新。", "发布后观众页会自动更新。回滚只改变观众看到的内容，草稿和愿望都会保留。"],
+  ["第 '+Number(e.id)+' 版\u003c/b> · 来源 v'+Number(e.source)+' ", "'+stamp441(e.at)+'\u003c/b> "],
+  ["'回滚到第 '+Number(e.id)+' 版'", "'回滚到此时'"],
+  ["'当前版本'", "'当前展示'"],
+  ["版本已更新，请核对后再次点击发布", "草稿已更新，请核对后再次点击发布"],
+  ["'将第 '+id+' 版恢复为新的正式版本，保留已有记录和共享草稿。'", "'将观众页恢复到 '+stamp441(history40.entries.find(e=>e.id===id).at)+' 的内容，保留已有记录和草稿。'"],
+  ["将共享草稿 v'+rev+' 的 ", "将草稿中的 "],
+  ["首歌曲和观众资料发布给正式观众", "首歌曲和公开资料发布到观众网站"],
+  ["当前公开版本。确认后将更改正式观众页。", "已发布内容。确认后将更新观众页。"],
+  ["'公开内容已更新至第 '+r.current.id+' 版'", "'观众页内容已更新'"],
+  ["恢复历史版本", "恢复历史内容"],
+  ["共享草稿", "草稿"],
+  ["['全部',...stages]", "['全部',...stages.map(t=>t==='待验收'?'待复唱':t)]"],
+  ["pill(x.status,x.status", "pill(x.status==='待验收'?'待复唱':x.status,x.status"],
+  ["a.map(x=>'\u003coption '+(v==x?'selected':'')+'>'+esc(x)", "a.map(x=>k==='stage'&&x==='待验收'?'\u003coption value=\"待验收\" '+(v==x?'selected':'')+'>待复唱\u003c/option>':'\u003coption '+(v==x?'selected':'')+'>'+esc(x)"],
+  ["'Xinlan468-'+id+'.json'", "'心蓝歌单备份-'+id+'.json'"]])
  }
  return outer+JSON.stringify(inner).replaceAll('<','\\u003c')+html.slice(j)
 }
@@ -177,18 +241,18 @@ async function open50(id){
  const admins=await request('/rest/v1/admin_users?select=role,is_active&user_id=eq.'+encodeURIComponent(id))
  if(admins.length!==1||admins[0].role!=='admin'||admins[0].is_active!==true)throw err('没有启用的管理员权限。')
  await window.check453()
- show('正在读取云端私人后台，请稍候…')
+ show('正在加载管理后台，请稍候…')
  const probe=await request('/rest/v1/xl464?select=id&id=gt.0&limit=1')
  if(!probe.length)throw err('没有找到已初始化的草稿，请核对项目。')
  const path='/rest/v1/xl466_app?select=payload&id=eq.1'
  let rows=await request(path)
  
- if(rows.length!==1)throw err('未找到远程程序，请先完成本机安装。')
+ if(rows.length!==1)throw err('暂时无法加载管理后台。')
  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(rows[0].payload))
- if([...new Uint8Array(h)].map(i=>i.toString(16).padStart(2,'0')).join('')!==expected)throw err('程序版本不一致，已停止加载。')
+ if([...new Uint8Array(h)].map(i=>i.toString(16).padStart(2,'0')).join('')!==expected)throw err('程序校验未通过，已停止加载。')
  const html=await window.unpack453(rows[0].payload)
  $('email').value=''
- if(!rehearsal&&!(await request("/rest/v1/rpc/xl48_live"))?.version)throw err("请先安装 setup48.sql");const updated=adapt(html);
+ if(!rehearsal&&!(await request("/rest/v1/rpc/xl48_live"))?.version)throw err("暂时无法读取已发布的歌单，请稍后重试。");const updated=adapt(html);
  current()
  if(!sid&&$('remember').checked&&rememberOK){
  await exclusive(async()=>{current();sid=crypto.randomUUID();deadline=Date.now()+lifetime;keep()})
@@ -230,7 +294,7 @@ $('net').onclick=async()=>{
  try{
  const [p,a]=await Promise.all([request('/rest/v1/rpc/xl48_live',{},''),fetch(base+'/auth/v1/settings',{headers:{apikey:key},cache:'no-store',signal:AbortSignal.timeout(12000),credentials:'omit',redirect:'error'})])
  if(!a.ok||!p.version)throw Error()
- if(!busy)show('认证服务可达 · 公开版 '+p.version+(p.rows?' · '+p.rows.length+' 首':''))
+ if(!busy)show('连接正常'+(p.rows?' · '+p.rows.length+' 首':''))
  }catch{if(!busy)show('网络暂时未连通，请稍后重试。')}finally{$('net').disabled=busy}
 }
 const start=stored()
